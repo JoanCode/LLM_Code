@@ -1,0 +1,9 @@
+fastapi>=0.116.2
+uvicorn>=0.35.0
+langchain>=0.3.27
+openai>=1.107.3
+langchain-openai>=0.3.33
+langchain-deepseek>=0.1.4
+pymongo>=4.14.1
+python-dotenv>=1.1.1
+pydantic>=2.11.9

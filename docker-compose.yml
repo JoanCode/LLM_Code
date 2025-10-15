@@ -1,0 +1,95 @@
+version: '3.8'
+
+services:
+  mysql:
+    # 使用官方 MySQL 镜像，指定稳定版本
+    image: mysql:latest
+    container_name: llm_mysql
+    # 重启策略：总是重启，除非手动停止
+    restart: always
+    # 环境变量配置
+    environment:
+      # 数据库 root 用户密码（请替换为强密码）
+      MYSQL_ROOT_PASSWORD: root123@456
+      # 初始化时创建的数据库名称
+      MYSQL_DATABASE: LLM
+      # 初始化时创建的普通用户
+      MYSQL_USER: user01
+      # 普通用户密码
+      MYSQL_PASSWORD: 123@456
+      # 设置默认字符集
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    # 端口映射：主机端口:容器端口
+    ports:
+      - "3307:3306"
+    # 数据卷配置（持久化存储）
+    volumes:
+      # 数据库数据存储
+      - mysql_data:/var/lib/mysql
+      # 配置文件目录（可自定义 my.cnf）
+      #- ./mysql/conf.d:/etc/mysql/conf.d
+      # 初始化脚本目录（.sql 或 .sh 文件将自动执行）
+      #- ./mysql/init-scripts:/docker-entrypoint-initdb.d
+    # 网络配置
+    networks:
+      - llm_mysql_network
+
+  mongodb:
+    image: mongo:latest
+    container_name: llm_mongodb
+    # 重启策略：总是重启，除非手动停止
+    restart: always
+    # 环境变量配置
+    environment:
+      # 启用认证
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin@123
+      # 初始数据库名称
+      MONGO_INITDB_DATABASE: LLM_Mongo
+    # 端口映射： 主机端口:容器端口
+    ports:
+      - "27017:27017"
+    # 数据卷挂载：持久化MongoDB数据
+    volumes:
+      - mongodb_data:/data/db
+      - mongodb_config:/data/configdb  # 新增：配置文件卷（命名卷）
+      # 可选：挂载初始化脚本目录
+      # - ./init-scripts:/docker-entrypoint-initdb.d
+    # 资源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+    # 健康检查
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh mongodb:27017/test --quiet
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    # 网络配置
+    networks:
+      - llm_mongo_network
+
+
+# 定义数据卷，用于持久化存储数据库数据
+volumes:
+  mysql_data:
+    driver: local
+  mongodb_data:
+    driver: local
+  mongodb_config: # 新增：配置卷，避免匿名卷
+    driver: local
+
+# 定义网络
+networks:
+  llm_mysql_network:
+    driver: bridge
+    name: llm_mysql_network
+  llm_mongo_network:
+    driver: bridge
+    name: llm_mongo_network

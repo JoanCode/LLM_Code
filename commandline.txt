@@ -1,0 +1,5 @@
+# start translation_service
+# uvicorn translation_service.app.main:app --reload --port 8000
+
+# uvicorn chatbot.service.app.main:app --reload --port 8000
+
